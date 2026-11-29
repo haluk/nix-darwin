@@ -103,6 +103,8 @@ let
     # Fonts
     collection-fontsrecommended
     bera # berasans, beraserif, beramono
+    libertinus-fonts # Libertinus Serif/Sans/Mono OTF for fontspec
+    jetbrainsmono-otf # JetBrains Mono for fontspec
   ]);
 in
 {
