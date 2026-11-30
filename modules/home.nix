@@ -34,6 +34,9 @@
         MANROFFOPT = "-c";
         # -R lets less show colors; lesspipe only highlights (with bat) when it is set
         LESS = "-R";
+        # Carapace completers fail on flags their spec lacks ("unknown shorthand
+        # flag"); lenient mode skips those flags instead
+        CARAPACE_LENIENT = "1";
       };
 
       # `uv tool install` puts its executables here (tools listed in uv-tools.txt)
@@ -110,13 +113,61 @@
               };
             }
           ];
+          initContent = lib.mkMerge [
+          # fzf-tab: Tab opens completions in fzf. It must load after compinit (570)
+          # and before widget-wrapping plugins like autosuggestions (700)
+          (lib.mkOrder 600 ''
+            source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+          '')
+          # After compinit (570), before carapace (1000) takes over: remember zsh's own
+          # completer per command, the fallback when carapace has nothing (see below)
+          (lib.mkOrder 900 ''
+            typeset -gA _zsh_native_comps=("''${(@kv)_comps}")
+          '')
           # SDKMAN itself is installed by bootstrap.sh (it is not managed by Nix)
-          initContent = ''
+          ''
             [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
             for f in ~/.config/zsh/functions/*.zsh(N); do source "$f"; done
             unset f
-            # Tab-cycling through matches highlights the selected one (menu select)
-            zstyle ':completion:*' menu select
+            # fzf-tab replaces zsh's own menu; group headers show as [files] etc.
+            zstyle ':completion:*' menu no
+            zstyle ':completion:*:descriptions' format '[%d]'
+            zstyle ':fzf-tab:*' switch-group '<' '>'
+            # Preview directory contents when completing cd / zoxide
+            zstyle ':fzf-tab:complete:(cd|z|zi):*' fzf-preview \
+              'eza -1 --color=always --group-directories-first $realpath'
+            # Matching, tried in order until one finds something, all case-insensitive:
+            # prefix, substring anywhere (cool → my-cool-project-folder), then letters
+            # in order (pui → prorize-ui-vue) so fzf-tab gets candidates to filter.
+            # (A word-part matcher, r:|[._-]=*, broke the last one; dropped.)
+            zstyle ':completion:*' matcher-list \
+              'm:{a-zA-Z}={A-Za-z}' \
+              'm:{a-zA-Z}={A-Za-z} l:|=* r:|=*' \
+              'm:{a-zA-Z}={A-Za-z} r:|?=**'
+            # Letters-in-order matches share no real common prefix, but zsh still
+            # reports one (pui → "p"); fzf-tab then "inserts" it and never opens.
+            # After each completion, show the menu instead in that case.
+            _fuzzy_no_unambiguous() {
+              [[ $compstate[insert] == *unambiguous* &&
+                 $compstate[unambiguous] != $PREFIX* ]] && compstate[insert]=menu
+            }
+            _fuzzy_hook() { comppostfuncs+=(_fuzzy_no_unambiguous); return 1 }
+            zstyle ':completion:*' completer _fuzzy_hook _complete _ignored
+            # When carapace has no completions, fall back to zsh's own completer for
+            # the command, if it has one, and then to files.
+            if (( $+functions[_carapace_completer] )); then
+              functions[_carapace_completer_orig]=$functions[_carapace_completer]
+              _carapace_completer() {
+                _carapace_completer_orig "$@"
+                (( compstate[nmatches] )) && return 0
+                local native=$_zsh_native_comps[$words[1]:t]
+                if [[ -n $native && $native != _carapace_completer ]]; then
+                  $native "$@"
+                  (( compstate[nmatches] )) && return 0
+                fi
+                _files
+              }
+            fi
             # Fancy `ls` for humans only: coding agents (Claude Code sets CLAUDECODE) keep
             # the system ls, whose flags (-t, -S, ...) eza does not accept
             [[ -z "$CLAUDECODE" ]] && alias ls='eza --group-directories-first'
@@ -127,7 +178,8 @@
             emacs_libexec=(${pkgs.emacs}/libexec/emacs/*/*(N/))
             (( $#emacs_libexec )) && export EMACSPATH="$emacs_libexec[1]/"
             unset emacs_libexec
-          '';
+          ''
+          ];
         };
         # less shows archive listings, PDFs, docs, ... instead of binary (sets LESSOPEN)
         lesspipe.enable = true;
