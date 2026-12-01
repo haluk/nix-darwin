@@ -11,3 +11,7 @@ enabled = true
 
 [profiles.default.widgets.clock]
 icon = true
+
+[weather]
+city = "Alpharetta"
+units = "celsius"
