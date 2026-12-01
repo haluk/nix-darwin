@@ -30,6 +30,7 @@ in
 
     # Doom Emacs language modules (`doom doctor` checks for these)
     pandoc # markdown preview, and org's +pandoc export
+    quarto # bundles its own pandoc/deno/typst; PDF output uses the TeX Live from tex.nix
     cljfmt # clojure
     sbcl # common-lisp
     racket # racket: raco, drracket; `raco fmt` is installed by home.nix
@@ -44,6 +45,8 @@ in
     bun
     nodejs
     js-beautify # Doom's web module: formats JS/CSS/HTML
+    prettier # JS/TS/JSON/CSS/Markdown/YAML formatter
+    nixfmt # official Nix formatter (Prettier can't format .nix)
     stylelint # Doom's web module: lints CSS (uses the project's .stylelintrc)
     uv
     vlang # V; `v up` can't write to the Nix store, `make update` upgrades it
