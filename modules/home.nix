@@ -191,6 +191,8 @@
             (builtins.fromTOML (builtins.readFile
               "${pkgs.starship}/share/starship/presets/nerd-font-symbols.toml"))
             {
+              # version-detecting modules can exceed the 500 ms default
+              command_timeout = 2000;
               character = {
                 success_symbol = "[λ](bold blue)";
                 error_symbol = "[λ](bold red)";
