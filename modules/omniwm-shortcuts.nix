@@ -141,12 +141,23 @@ let
     in
     map (r: { inherit (r) section title keys; }) ordered;
 
-  luau = hotkeys:
+  table = hotkeys:
     let line = r: "  { section = ${builtins.toJSON r.section}, title = ${builtins.toJSON r.title}, keys = ${builtins.toJSON r.keys} },\n";
-    in "return {\n" + lib.concatMapStrings line (rows hotkeys) + "}\n";
+    in "{\n" + lib.concatMapStrings line (rows hotkeys) + "}";
 
-  fromFile = path: luau ((builtins.fromTOML (builtins.readFile path)).hotkeys or [ ]);
+  luau = hotkeys: "return " + table hotkeys + "\n";
+
+  # The widget's init.luau can't require a file from its own folder ("./x" in an init.luau
+  # resolves next to the folder), so the list is written into it in place of this marker.
+  marker = "{} --[[@SHORTCUTS@]]";
+  fill = source: hotkeys:
+    assert lib.assertMsg (lib.hasInfix marker source) "omniwm-shortcuts: init.luau has no ${marker} marker";
+    builtins.replaceStrings [ marker ] [ (table hotkeys) ] source;
+
+  # init.luau with the list from an OmniWM settings.toml filled in.
+  fillFile = initPath: settingsPath:
+    fill (builtins.readFile initPath) ((builtins.fromTOML (builtins.readFile settingsPath)).hotkeys or [ ]);
 in
 {
-  inherit sectionOrder formatKeys titleOf sectionOf rows luau fromFile focusExtras zeroBased;
+  inherit sectionOrder formatKeys titleOf sectionOf rows luau fill fillFile focusExtras zeroBased;
 }

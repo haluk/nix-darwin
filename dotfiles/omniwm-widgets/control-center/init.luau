@@ -10,7 +10,6 @@ local wifi = require("../lib/wifi")
 local bluetooth = require("../lib/bluetooth")
 local battery = require("../lib/battery")
 local stats = require("../lib/stats")
-local shortcutsView = require("./shortcuts-view") -- nix-darwin: Shortcuts tab
 
 local CONTENT = look.panelWidth("control-center")
 local INNER = CONTENT - 24
@@ -120,6 +119,63 @@ local function overview(ctx)
     return ui.column(rows)
 end
 
+-- nix-darwin: Shortcuts tab (begin) ------------------------------------------------
+-- Not upstream OmniWM. `make switch` replaces the marker below with the assigned, non-Niri
+-- hotkeys from dotfiles/omniwm-settings.toml (modules/omniwm-shortcuts.nix). It's inline
+-- because an init.luau can't require files from its own folder ("./x" resolves next to it).
+local SHORTCUTS = {} --[[@SHORTCUTS@]]
+local SHORTCUT_ORDER = { "Workspace", "Focus", "Move", "Monitor", "Layout", "Container" }
+local SHORTCUT_MAX_ROWS = 14
+
+local function shortcutsTab(ctx)
+    -- Sections in fixed order, leaving out any with no rows.
+    local bySection = {}
+    for _, row in SHORTCUTS do
+        bySection[row.section] = bySection[row.section] or {}
+        table.insert(bySection[row.section], row)
+    end
+    local names = {}
+    for _, name in SHORTCUT_ORDER do
+        if bySection[name] then
+            table.insert(names, name)
+        end
+    end
+    if #names == 0 then
+        return card{ look.text{ text = omniwm.l10n("No shortcuts"), size = 12, color = "secondaryForeground" } }
+    end
+
+    -- A remembered section can disappear after a rebuild; fall back to the first one.
+    local current = ctx.state.shortcutSection
+    if not bySection[current] then
+        current = names[1]
+    end
+
+    local tabWidth = (CONTENT - 4 * (#names - 1)) / #names
+    local tabs = { w = CONTENT, gap = 4 }
+    for _, name in names do
+        local active = name == current
+        tabs[#tabs + 1] = ui.stack{ w = tabWidth, h = 24, radius = look.radius(6), hover = look.hover,
+            fill = if active then "foreground/0.10" else nil,
+            onClick = function(state)
+                state.state.shortcutSection = name
+            end,
+            look.text{ text = omniwm.l10n(name), size = 11, weight = if active then "semibold" else nil } }
+    end
+
+    -- Long sections scroll instead of stretching the panel (rows are ~20pt each).
+    local list = bySection[current]
+    local rows = { gap = 6, scroll = true,
+        h = if #list > SHORTCUT_MAX_ROWS then SHORTCUT_MAX_ROWS * 20 + 24 else nil }
+    for _, row in list do
+        rows[#rows + 1] = ui.row{ w = INNER, gap = 8,
+            look.text{ text = row.title, size = 12, color = "secondaryForeground", grow = 1, maxWidth = INNER - 90 },
+            look.text{ text = row.keys, size = 12, style = "mono" } }
+    end
+
+    return ui.column{ gap = 8, ui.row(tabs), card(rows) }
+end
+-- nix-darwin: Shortcuts tab (end) --------------------------------------------------
+
 local SECTIONS = {
     overview = overview,
     audio = function(ctx)
@@ -135,9 +191,7 @@ local SECTIONS = {
         return weather.content(ctx, true, CONTENT)
     end,
     system = systemTab,
-    shortcuts = function(ctx)
-        return shortcutsView(ctx, CONTENT)
-    end,
+    shortcuts = shortcutsTab,
 }
 
 local function selected(ctx): string

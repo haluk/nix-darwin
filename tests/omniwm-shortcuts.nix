@@ -138,6 +138,17 @@ lib.runTests {
     expected = "return {\n  { section = \"Layout\", title = \"Balance Sizes\", keys = \"⌥⇧B\" },\n}\n";
   };
 
+  # The list is written into init.luau in place of a marker (a widget's init.luau can't
+  # require files from its own folder: "./x" resolves next to the folder).
+  testFill = {
+    expr = s.fill "local S = {} --[[@SHORTCUTS@]]\n" [ (hk "balanceSizes" "Option+Shift+B") ];
+    expected = "local S = {\n  { section = \"Layout\", title = \"Balance Sizes\", keys = \"⌥⇧B\" },\n}\n";
+  };
+  testFillNeedsMarker = {
+    expr = (builtins.tryEval (s.fill "local S = {}\n" [ ])).success;
+    expected = false;
+  };
+
   testRealFile = {
     expr = builtins.any (r: r.section == "Layout")
       (s.rows (builtins.fromTOML (builtins.readFile ../dotfiles/omniwm-settings.toml)).hotkeys);

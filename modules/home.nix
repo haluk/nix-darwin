@@ -10,14 +10,16 @@
         "${pkgs.docker-compose}/libexec/docker/cli-plugins"
         "${pkgs.docker-buildx}/libexec/docker/cli-plugins"
       ];
-      # dotfiles/omniwm-widgets plus the Control Center Shortcuts tab's data, generated
-      # from the repo's OmniWM settings so every machine builds the same list.
-      omniwmShortcuts = pkgs.writeText "shortcuts.luau"
-        ((import ./omniwm-shortcuts.nix { inherit lib; }).fromFile ../dotfiles/omniwm-settings.toml);
+      # dotfiles/omniwm-widgets with the Control Center Shortcuts tab's list written into
+      # its init.luau, generated from the repo's OmniWM settings so every machine builds
+      # the same list.
+      omniwmControlCenterInit = pkgs.writeText "init.luau"
+        ((import ./omniwm-shortcuts.nix { inherit lib; }).fillFile
+          ../dotfiles/omniwm-widgets/control-center/init.luau ../dotfiles/omniwm-settings.toml);
       omniwmWidgets = pkgs.runCommand "omniwm-widgets" { } ''
         cp -R ${../dotfiles/omniwm-widgets} $out
         chmod -R u+w $out
-        cp ${omniwmShortcuts} $out/control-center/shortcuts.luau
+        cp ${omniwmControlCenterInit} $out/control-center/init.luau
       '';
     in
     {
@@ -369,11 +371,14 @@
           "$HOME/.config/omniwm/shell/shell.toml" "$HOME/.config/omniwm/shell/.installed-sha256"
         # Bar widgets that replace OmniWM's built-in ones (top-level shell/widgets/
         # wins over default/). Copied rather than linked: they require ../lib, which
-        # OmniWM resolves within its shell folder, not inside the Nix store.
+        # OmniWM resolves within its shell folder, not inside the Nix store. Each widget
+        # folder is replaced whole, so files removed from the repo don't linger (and
+        # don't make every switch see a change and restart OmniWM).
         widgets="$HOME/.config/omniwm/shell/widgets"
         for w in ${omniwmWidgets}/*; do
           if ! diff -rq "$w" "$widgets/''${w##*/}" >/dev/null 2>&1; then
             run mkdir -p "$widgets"
+            run rm -rf "$widgets/''${w##*/}"
             run ${pkgs.coreutils}/bin/cp -R --no-preserve=mode "$w" "$widgets/"
             omniwmChanged=1
           fi
