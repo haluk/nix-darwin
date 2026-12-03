@@ -3,7 +3,7 @@ FLAKE := path:$(CURDIR)
 REBUILD := sudo -H darwin-rebuild # -H: root uses its own HOME, not yours
 
 .DEFAULT_GOAL := help
-.PHONY: help bootstrap switch build diff check update upgrade tools rollback generations omniwm omniwm-check omniwm-reset pdf-tools clean gc uninstall
+.PHONY: help bootstrap switch build diff check test update upgrade tools rollback generations omniwm omniwm-check omniwm-reset pdf-tools clean gc uninstall
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[1;34m%-12s\033[0m %s\n", $$1, $$2}'
@@ -50,6 +50,10 @@ diff: build ## Show package changes the next switch would make
 
 check: ## Evaluate the flake
 	nix flake check $(FLAKE)
+
+test: ## Run Nix unit tests (prints [ ] when all pass)
+	@out=$$(nix eval --impure --expr 'let lib = (builtins.getFlake "$(FLAKE)").inputs.nixpkgs.lib; in import ./tests/omniwm-shortcuts.nix { inherit lib; }'); \
+	echo "$$out"; [ "$$out" = "[ ]" ]
 
 update: ## Bump flake inputs (nixpkgs, nix-darwin, home-manager); then `make switch`
 	nix flake update --flake $(FLAKE)
