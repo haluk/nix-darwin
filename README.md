@@ -71,7 +71,7 @@ hostname.
 make switch    # apply changes
 make diff      # what the next switch would change
 make update    # bump nixpkgs/home-manager/nix-darwin, then `make switch`
-make upgrade   # update casks and uv tools (never automatic)
+make upgrade   # update Determinate Nix, casks, uv tools, tmux plugins (never automatic)
 make clean     # clear Nix/Homebrew/uv caches; `make gc` also drops generations older than 7 days
 make           # everything else (rollback, uninstall, ...)
 ```

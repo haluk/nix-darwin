@@ -58,7 +58,8 @@ test: ## Run Nix unit tests (prints [ ] when all pass)
 update: ## Bump flake inputs (nixpkgs, nix-darwin, home-manager); then `make switch`
 	nix flake update --flake $(FLAKE)
 
-upgrade: ## Upgrade Homebrew casks, uv tools and tmux plugins (never automatic)
+upgrade: ## Upgrade Determinate Nix, Homebrew casks, uv tools and tmux plugins (never automatic)
+	sudo determinate-nixd upgrade
 	brew update && brew upgrade
 	uv tool upgrade --all
 	~/.config/tmux/plugins/tpm/bin/update_plugins all
