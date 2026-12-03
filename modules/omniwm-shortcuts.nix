@@ -66,18 +66,26 @@ let
       in if suffix == "" then baseTitle else "${baseTitle} ${words suffix}"
     );
 
-  # Niri-only actions (columns and spans) do nothing on Dwindle workspaces.
+  # Niri-only actions (columns, spans, windows within a column) do nothing on Dwindle.
+  niriIds = [
+    "focusWindowTop" "focusWindowBottom" "focusWindowDownOrTop" "focusWindowUpOrBottom"
+    "moveWindowDownOrToWorkspaceDown" "moveWindowUpOrToWorkspaceUp"
+  ];
   isNiri = base:
     hasInfix "Column" base || hasInfix "PrimarySpan" base || hasInfix "SecondarySpan" base
-    || hasPrefix "traverse" base || hasPrefix "focusWindowOrWorkspace" base
-    || hasPrefix "moveWindowOrWorkspace" base;
+    || hasPrefix "traverse" base || elem base niriIds;
 
   # Guide puts these app/panel toggles under Focus even though some say "Workspace".
+  # testSpecialIdsExist checks each name against the real settings.
   focusExtras = [
-    "openCommandPalette" "openMenuAnywhere" "openSettings" "toggleOverview" "toggleQuakeTerminal"
-    "toggleShellWidget" "toggleWorkspaceBar" "toggleHiddenBar" "toggleSystemStats" "closeWindow"
-    "setMark" "removeMark" "volumeUp" "volumeDown" "toggleMute" "playPause" "nextTrack" "previousTrack"
+    "openCommandPalette" "openMenuAnywhere" "toggleOverview" "toggleQuakeTerminal" "toggleShellWidget"
+    "toggleWorkspaceBarVisibility" "toggleHiddenBarPanel" "toggleSystemStats" "closeFocusedWindow"
+    "setWindowMark" "removeWindowMark" "volumeUp" "volumeDown" "volumeMute"
+    "mediaPlayPause" "mediaNext" "mediaPrevious"
   ];
+
+  # Numbered sets whose IDs count from 0 (switchWorkspace.0 is the "1" key); shown from 1.
+  zeroBased = [ "switchWorkspace" "moveToWorkspace" "focusColumn" "moveColumnToWorkspace" ];
 
   sectionOf = id:
     let
@@ -98,11 +106,9 @@ let
 
   # Workspace 1..9 bound to Option+1..9 becomes one "1–9" row. Only when the numbers
   # run 1..k without gaps and the bindings differ in nothing but that number.
-  # IDs count from 0 for workspaces and columns (switchWorkspace.0 is the "1" key), so a
-  # group with a .0 member is shown counting from 1, matching the keys.
   collapse = base: entries:
     let
-      offset = if lib.any (e: e.n == 0) entries then 1 else 0;
+      offset = if elem base zeroBased then 1 else 0;
       baseTitle = titles.${base} or (words base);
       sorted = lib.sort (a: b: a.n < b.n) (map (e: e // { n = e.n + offset; }) entries);
       k = builtins.length sorted;
@@ -142,5 +148,5 @@ let
   fromFile = path: luau ((builtins.fromTOML (builtins.readFile path)).hotkeys or [ ]);
 in
 {
-  inherit sectionOrder formatKeys titleOf sectionOf rows luau fromFile;
+  inherit sectionOrder formatKeys titleOf sectionOf rows luau fromFile focusExtras zeroBased;
 }

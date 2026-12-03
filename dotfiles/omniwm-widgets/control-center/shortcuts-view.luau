@@ -7,6 +7,7 @@ local data = require("./shortcuts")
 
 local ORDER = { "Workspace", "Focus", "Move", "Monitor", "Layout", "Container" }
 local GAP = 4
+local MAX_ROWS = 14
 
 -- Sections in fixed order, leaving out any with no rows.
 local function sections(): ({ string }, { [string]: { any } })
@@ -50,8 +51,11 @@ return function(ctx: Context, width: number)
     end
 
     local inner = width - 24
-    local rows = { w = width, gap = 6 }
-    for _, row in bySection[current] do
+    -- Long sections scroll instead of stretching the panel (rows are ~20pt each).
+    local list = bySection[current]
+    local rows = { w = width, gap = 6, scroll = true,
+        h = if #list > MAX_ROWS then MAX_ROWS * 20 + 24 else nil }
+    for _, row in list do
         rows[#rows + 1] = ui.row{ w = inner, gap = 8,
             look.text{ text = row.title, size = 12, color = "secondaryForeground", grow = 1,
                 maxWidth = inner - 90 },

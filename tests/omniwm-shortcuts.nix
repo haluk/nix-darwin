@@ -54,8 +54,8 @@ lib.runTests {
     expected = [{ section = "Layout"; title = "Balance Sizes"; keys = "⌥⇧B"; }];
   };
   testCollapse = {
-    expr = s.rows (numbered "switchWorkspace" (n: "Option+${toString n}"));
-    expected = [{ section = "Workspace"; title = "Switch to Workspace 1–9"; keys = "⌥1–9"; }];
+    expr = s.rows (numbered "toggleScratchpad" (n: "Option+${toString n}"));
+    expected = [{ section = "Layout"; title = "Toggle Scratchpad 1–9"; keys = "⌥1–9"; }];
   };
   # OmniWM numbers workspaces from 0 in IDs (switchWorkspace.0 is the "1" key).
   testCollapseZeroBased = {
@@ -66,20 +66,59 @@ lib.runTests {
     expr = map (r: r.title) (s.rows [ (hk "switchWorkspace.0" "Option+1") (hk "switchWorkspace.1" "Control+2") ]);
     expected = [ "Switch to Workspace 1" "Switch to Workspace 2" ];
   };
+  # Review finding 1: 0-based numbering comes from the ID set, not from whether .0 is bound.
+  testZeroBasedWithoutZeroBound = {
+    expr = s.rows (map (n: hk "switchWorkspace.${toString n}" "Option+${toString (n + 1)}") (lib.range 1 3));
+    expected = [
+      { section = "Workspace"; title = "Switch to Workspace 2"; keys = "⌥2"; }
+      { section = "Workspace"; title = "Switch to Workspace 3"; keys = "⌥3"; }
+      { section = "Workspace"; title = "Switch to Workspace 4"; keys = "⌥4"; }
+    ];
+  };
+  testOneBasedStaysOneBased = {
+    expr = map (r: r.title) (s.rows [ (hk "toggleScratchpad.1" "Option+F1") (hk "toggleScratchpad.2" "Control+F2") ]);
+    expected = [ "Toggle Scratchpad 1" "Toggle Scratchpad 2" ];
+  };
+  # Review finding 2: Niri-only actions without "Column"/"Span" in their ID.
+  testNiriDroppedWindowInColumn = {
+    expr = map s.sectionOf [
+      "focusWindowTop" "focusWindowBottom" "focusWindowDownOrTop" "focusWindowUpOrBottom"
+      "moveWindowDownOrToWorkspaceDown" "moveWindowUpOrToWorkspaceUp"
+    ];
+    expected = lib.genList (_: null) 6;
+  };
+  # Review finding 3: media/volume/panel toggles go to Focus, by their real IDs.
+  testFocusExtrasRealIds = {
+    expr = map s.sectionOf [
+      "volumeMute" "mediaPlayPause" "mediaNext" "mediaPrevious" "closeFocusedWindow" "setWindowMark"
+      "removeWindowMark" "toggleWorkspaceBarVisibility" "toggleHiddenBarPanel" "toggleSystemStats"
+    ];
+    expected = lib.genList (_: "Focus") 10;
+  };
+  # Every special-cased ID must exist in the real settings, so a rename in OmniWM gets caught.
+  testSpecialIdsExist = {
+    expr =
+      let
+        ids = map (h: builtins.head (lib.splitString "." h.id))
+          (builtins.fromTOML (builtins.readFile ../dotfiles/omniwm-settings.toml)).hotkeys;
+      in
+      lib.filter (id: !(lib.elem id ids)) (s.focusExtras ++ s.zeroBased);
+    expected = [ ];
+  };
   testSectionLowercasePrefix = {
     expr = map s.sectionOf [ "workspaceBackAndForth" "monitorSomething" ];
     expected = [ "Workspace" "Monitor" ];
   };
   testCollapsePartial = {
-    expr = s.rows [ (hk "switchWorkspace.1" "Option+1") (hk "switchWorkspace.2" "Control+2") ];
+    expr = s.rows [ (hk "toggleScratchpad.1" "Option+1") (hk "toggleScratchpad.2" "Control+2") ];
     expected = [
-      { section = "Workspace"; title = "Switch to Workspace 1"; keys = "⌥1"; }
-      { section = "Workspace"; title = "Switch to Workspace 2"; keys = "⌃2"; }
+      { section = "Layout"; title = "Toggle Scratchpad 1"; keys = "⌥1"; }
+      { section = "Layout"; title = "Toggle Scratchpad 2"; keys = "⌃2"; }
     ];
   };
   testCollapseGap = {
-    expr = map (r: r.title) (s.rows [ (hk "switchWorkspace.1" "Option+1") (hk "switchWorkspace.3" "Option+3") ]);
-    expected = [ "Switch to Workspace 1" "Switch to Workspace 3" ];
+    expr = map (r: r.title) (s.rows [ (hk "toggleScratchpad.1" "Option+1") (hk "toggleScratchpad.3" "Option+3") ]);
+    expected = [ "Toggle Scratchpad 1" "Toggle Scratchpad 3" ];
   };
   testOrder = {
     expr = map (r: r.section) (s.rows [ (hk "balanceSizes" "Option+Shift+B") (hk "focus.left" "Option+Left Arrow") ]);
