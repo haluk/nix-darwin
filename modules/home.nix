@@ -10,6 +10,15 @@
         "${pkgs.docker-compose}/libexec/docker/cli-plugins"
         "${pkgs.docker-buildx}/libexec/docker/cli-plugins"
       ];
+      # dotfiles/omniwm-widgets plus the Control Center Shortcuts tab's data, generated
+      # from the repo's OmniWM settings so every machine builds the same list.
+      omniwmShortcuts = pkgs.writeText "shortcuts.luau"
+        ((import ./omniwm-shortcuts.nix { inherit lib; }).fromFile ../dotfiles/omniwm-settings.toml);
+      omniwmWidgets = pkgs.runCommand "omniwm-widgets" { } ''
+        cp -R ${../dotfiles/omniwm-widgets} $out
+        chmod -R u+w $out
+        cp ${omniwmShortcuts} $out/control-center/shortcuts.luau
+      '';
     in
     {
       # Set once at first install, never bump: it pins home-manager's defaults
@@ -362,7 +371,7 @@
         # wins over default/). Copied rather than linked: they require ../lib, which
         # OmniWM resolves within its shell folder, not inside the Nix store.
         widgets="$HOME/.config/omniwm/shell/widgets"
-        for w in ${../dotfiles/omniwm-widgets}/*; do
+        for w in ${omniwmWidgets}/*; do
           if ! diff -rq "$w" "$widgets/''${w##*/}" >/dev/null 2>&1; then
             run mkdir -p "$widgets"
             run ${pkgs.coreutils}/bin/cp -R --no-preserve=mode "$w" "$widgets/"

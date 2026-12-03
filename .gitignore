@@ -3,3 +3,7 @@ result
 host.nix
 # Per-machine packages, imported by packages.nix when present
 modules/local.nix
+# Superpowers plan workspaces (scratch)
+.superpowers/
+# Generated at make switch by modules/omniwm-shortcuts.nix
+dotfiles/omniwm-widgets/control-center/shortcuts.luau
