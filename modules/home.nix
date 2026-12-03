@@ -467,5 +467,25 @@
           [[ -v DRY_RUN ]] || printf '%s\n' "$new" > "$cfg"
         fi
       '';
+
+      # Colima rewrites colima.yaml on every start, so set our keys in place instead of
+      # symlinking. Listing mounts replaces Colima's default $HOME mount, so home is
+      # listed too, as an absolute path: Colima saves `~` back as "" (overlaps everything).
+      # /private/tmp is the real path behind /tmp; in `docker -v` use /private/tmp/...,
+      # since /tmp inside the VM is the VM's own. Takes effect on the next `colima restart`.
+      # The file only exists after the first `colima start`; re-run make switch after it.
+      home.activation.colimaConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        cfg="$HOME/.colima/default/colima.yaml"
+        # yq drops blank lines, so compare only the mounts, not the whole file.
+        mounts=${lib.escapeShellArg (builtins.toJSON [
+          { location = config.home.homeDirectory; writable = true; }
+          { location = "/private/tmp"; writable = true; }
+        ])}
+        if [[ -f $cfg ]] && ! MOUNTS=$mounts ${lib.getExe pkgs.yq-go} -e \
+            '(.mounts | to_json(0)) == (strenv(MOUNTS) | from_json | to_json(0))' "$cfg" &>/dev/null; then
+          [[ -v DRY_RUN ]] || MOUNTS=$mounts ${lib.getExe pkgs.yq-go} -i '.mounts = (strenv(MOUNTS) | from_json)' "$cfg"
+          noteEcho "colima.yaml mounts updated; run: colima restart"
+        fi
+      '';
     };
 }

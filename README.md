@@ -106,6 +106,11 @@ colima start / colima stop                                 # afterwards
 `DOCKER_HOST`/`TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` are set for Testcontainers.
 Change the VM size: `colima stop && colima delete`, then create it again with new flags.
 
+`make switch` sets the VM's mounts in `~/.colima/default/colima.yaml`: your home and
+`/tmp` (as `/private/tmp`), both writable. On a new machine, run `make switch` again after
+the first `colima start`, then `colima restart`. In `docker -v`, write `/private/tmp/...`:
+inside the VM, `/tmp` is the VM's own folder.
+
 ## GC
 
 Determinate Nix owns `nix.conf` (`nix.enable = false`). A weekly launchd job
