@@ -55,10 +55,12 @@
 
       # Start OmniWM at login (replaces its own "Launch at login" toggle). A per-user
       # agent in ~/Library/LaunchAgents, so other accounts on this Mac don't get it.
+      # Skipped if OmniWM is already running: `open -a` on a running OmniWM is a
+      # reopen, which shows its Settings window.
       launchd.agents.omniwm = {
         enable = true;
         config = {
-          ProgramArguments = [ "/usr/bin/open" "-a" "OmniWM" ];
+          ProgramArguments = [ "/bin/sh" "-c" "/usr/bin/pgrep -qx OmniWM || exec /usr/bin/open -a OmniWM" ];
           RunAtLoad = true;
         };
       };
