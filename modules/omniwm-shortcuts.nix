@@ -1,4 +1,4 @@
-# Turns OmniWM's [[hotkeys]] (from dotfiles/omniwm-settings.toml) into the Luau list that
+# Turns OmniWM's hotkeys list (from dotfiles/omniwm-settings.luau) into the Luau list that
 # the Control Center "Shortcuts" tab shows (dotfiles/omniwm-widgets/control-center).
 # Only assigned keys that work on Dwindle workspaces; sections follow
 # https://omniwm.app/guides/keyboard-shortcuts/. Tests: tests/omniwm-shortcuts.nix.
@@ -73,12 +73,12 @@ let
   ];
   isNiri = base:
     hasInfix "Column" base || hasInfix "PrimarySpan" base || hasInfix "SecondarySpan" base
-    || hasPrefix "traverse" base || elem base niriIds;
+    || hasPrefix "traverse" base || base == "setVisibleContainers" || elem base niriIds;
 
   # Guide puts these app/panel toggles under Focus even though some say "Workspace".
   # testSpecialIdsExist checks each name against the real settings.
   focusExtras = [
-    "openCommandPalette" "openMenuAnywhere" "toggleOverview" "toggleQuakeTerminal" "toggleShellWidget"
+    "openCommandPalette" "openSettings" "openMenuAnywhere" "toggleOverview" "toggleQuakeTerminal" "toggleShellWidget"
     "toggleWorkspaceBarVisibility" "toggleHiddenBarPanel" "toggleSystemStats" "closeFocusedWindow"
     "setWindowMark" "removeWindowMark" "volumeUp" "volumeDown" "volumeMute"
     "mediaPlayPause" "mediaNext" "mediaPrevious"
@@ -92,7 +92,8 @@ let
       base = (splitId id).base;
       lower = lib.toLower base; # workspaceBackAndForth starts lowercase
     in
-    if isNiri base then null
+    # palette*/overview* keys only work while that panel is open.
+    if isNiri base || hasPrefix "palette" base || hasPrefix "overview" base then null
     else if base == "toggleWorkspaceLayout" then "Layout"
     else if elem base focusExtras then "Focus"
     else if hasInfix "monitor" lower then "Monitor"
@@ -154,10 +155,40 @@ let
     assert lib.assertMsg (lib.hasInfix marker source) "omniwm-shortcuts: init.luau has no ${marker} marker";
     builtins.replaceStrings [ marker ] [ (table hotkeys) ] source;
 
-  # init.luau with the list from an OmniWM settings.toml filled in.
+  # Nix has no Luau parser, so this reads the `hotkeys` list in the layout OmniWM writes and
+  # throws on anything else rather than drop a shortcut. Line by line: a whole-file regex
+  # can overflow Nix's regex engine.
+  # shortcut: literal string `binding`/`id` only; evaluate with Luau if computed or
+  # table-style bindings are ever needed.
+  parseHotkeys = text:
+    let
+      fail = why: throw "omniwm-shortcuts: ${why}";
+      step = st: line:
+        let field = builtins.match " {12}(binding|id) = \"([^\"\\\\]*)\"," line; in
+        if st.done then st
+        else if !st.inList then
+          if line == "    hotkeys = {" then st // { inList = true; }
+          else if line == "    hotkeys = {}," then st // { done = true; }
+          else st
+        else if builtins.match " *(--.*)?" line != null then st
+        else if st.entry == null && line == "        {" then st // { entry = { }; }
+        else if st.entry == null && line == "    }," then st // { done = true; }
+        else if st.entry != null && field != null then
+          st // { entry = st.entry // { ${builtins.head field} = lib.elemAt field 1; }; }
+        else if st.entry != null && line == "        }," then
+          if st.entry ? binding && st.entry ? id
+          then st // { entry = null; found = st.found ++ [ st.entry ]; }
+          else fail "hotkey without both binding and id: ${builtins.toJSON st.entry}"
+        else fail "cannot read this line in hotkeys: ${line}";
+      end = lib.foldl' step { inList = false; done = false; entry = null; found = [ ]; }
+        (lib.splitString "\n" text);
+    in
+    if end.done then end.found else fail "no complete hotkeys list";
+
+  # init.luau with the list from an OmniWM settings.luau filled in.
   fillFile = initPath: settingsPath:
-    fill (builtins.readFile initPath) ((builtins.fromTOML (builtins.readFile settingsPath)).hotkeys or [ ]);
+    fill (builtins.readFile initPath) (parseHotkeys (builtins.readFile settingsPath));
 in
 {
-  inherit sectionOrder formatKeys titleOf sectionOf rows luau fill fillFile focusExtras zeroBased;
+  inherit sectionOrder formatKeys titleOf sectionOf rows luau fill parseHotkeys fillFile focusExtras zeroBased;
 }

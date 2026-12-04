@@ -4,8 +4,48 @@ let
   s = import ../modules/omniwm-shortcuts.nix { inherit lib; };
   hk = id: binding: { inherit id binding; };
   numbered = base: mk: map (n: hk "${base}.${toString n}" (mk n)) (lib.range 1 9);
+  doc = body: "local settings: OmniWMSettings = {\n    hotkeys = {\n${body}    },\n}\nreturn settings\n";
+  entry = "        {\n            binding = \"Option+Return\",\n            id = \"toggleFullscreen\",\n        },\n";
+  fails = text: !(builtins.tryEval (builtins.deepSeq (s.parseHotkeys text) true)).success;
+  real = s.parseHotkeys (builtins.readFile ../dotfiles/omniwm-settings.luau);
 in
 lib.runTests {
+  testParse = {
+    expr = s.parseHotkeys (doc entry);
+    expected = [{ binding = "Option+Return"; id = "toggleFullscreen"; }];
+  };
+  testParseSkipsComments = {
+    expr = builtins.length (s.parseHotkeys (doc ("        -- mine\n\n" + entry)));
+    expected = 1;
+  };
+  testParseEmpty = {
+    expr = s.parseHotkeys "local settings = {\n    hotkeys = {},\n}\n";
+    expected = [ ];
+  };
+  testParseRejects = {
+    expr = map fails [
+      "local settings = {\n}\n"
+      (doc (builtins.replaceStrings [ "\"Option+Return\"" ] [ "mod .. \"+Return\"" ] entry))
+      (doc (builtins.replaceStrings [ "\"Option+Return\"" ] [ "{ keyCode = 36, modifiers = 1 }" ] entry))
+      (doc "        makeHotkey(),\n")
+      (doc "        {\n            id = \"toggleFullscreen\",\n        },\n")
+      "    hotkeys = {\n${entry}"
+    ];
+    expected = lib.genList (_: true) 6;
+  };
+  # Keys that only work inside the palette or Overview are not window shortcuts.
+  testInPanelKeysDropped = {
+    expr = map s.sectionOf [ "paletteMode.windows" "paletteNextResult" "overviewCloseSelection" "toggleOverview" ];
+    expected = [ null null null "Focus" ];
+  };
+  testNoDefaultRows = {
+    expr = lib.filter (r: lib.hasInfix "Default" r.keys) (s.rows real);
+    expected = [ ];
+  };
+  testNewIds = {
+    expr = map s.sectionOf [ "setVisibleContainers.2" "openSettings" ];
+    expected = [ null "Focus" ];
+  };
   testKeysMods = {
     expr = s.formatKeys "Option+Shift+Equal";
     expected = "⌥⇧=";
@@ -99,10 +139,10 @@ lib.runTests {
   testSpecialIdsExist = {
     expr =
       let
-        ids = map (h: builtins.head (lib.splitString "." h.id))
-          (builtins.fromTOML (builtins.readFile ../dotfiles/omniwm-settings.toml)).hotkeys;
+        ids = map (h: builtins.head (lib.splitString "." h.id)) real;
       in
-      lib.filter (id: !(lib.elem id ids)) (s.focusExtras ++ s.zeroBased);
+      # 0.9 writes no entries for unassigned toggleShellWidget actions.
+      lib.filter (id: !(lib.elem id ids)) (lib.remove "toggleShellWidget" s.focusExtras ++ s.zeroBased);
     expected = [ ];
   };
   testSectionLowercasePrefix = {
@@ -151,7 +191,7 @@ lib.runTests {
 
   testRealFile = {
     expr = builtins.any (r: r.section == "Layout")
-      (s.rows (builtins.fromTOML (builtins.readFile ../dotfiles/omniwm-settings.toml)).hotkeys);
+      (s.rows real);
     expected = true;
   };
 }

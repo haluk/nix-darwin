@@ -15,7 +15,7 @@
       # the same list.
       omniwmControlCenterInit = pkgs.writeText "init.luau"
         ((import ./omniwm-shortcuts.nix { inherit lib; }).fillFile
-          ../dotfiles/omniwm-widgets/control-center/init.luau ../dotfiles/omniwm-settings.toml);
+          ../dotfiles/omniwm-widgets/control-center/init.luau ../dotfiles/omniwm-settings.luau);
       omniwmWidgets = pkgs.runCommand "omniwm-widgets" { } ''
         cp -R ${../dotfiles/omniwm-widgets} $out
         chmod -R u+w $out
@@ -338,7 +338,7 @@
         defaultCacheTtl = 3600;
       };
 
-      # OmniWM rewrites its settings (and the menu bar layout in shell/shell.toml) when
+      # OmniWM rewrites its settings (and the menu bar layout in shell/shell.luau) when
       # you change them in the app, so install writable copies instead of linking
       # read-only files. Each stamp holds the hash of what we last installed: if the
       # file still matches it, nobody changed it in the app and the repo version
@@ -365,10 +365,10 @@
             warnEcho "$cfg was changed in the app; left as is. Run make omniwm to keep it"
           fi
         }
-        omniwmInstall ${../dotfiles/omniwm-settings.toml} \
-          "$HOME/.config/omniwm/settings.toml" "$HOME/.config/omniwm/.installed-sha256"
-        omniwmInstall ${../dotfiles/omniwm-shell.toml} \
-          "$HOME/.config/omniwm/shell/shell.toml" "$HOME/.config/omniwm/shell/.installed-sha256"
+        omniwmInstall ${../dotfiles/omniwm-settings.luau} \
+          "$HOME/.config/omniwm/settings.luau" "$HOME/.config/omniwm/.settings.luau.sha256"
+        omniwmInstall ${../dotfiles/omniwm-shell.luau} \
+          "$HOME/.config/omniwm/shell/shell.luau" "$HOME/.config/omniwm/shell/.shell.luau.sha256"
         # Bar widgets that replace OmniWM's built-in ones (top-level shell/widgets/
         # wins over default/). Copied rather than linked: they require ../lib, which
         # OmniWM resolves within its shell folder, not inside the Nix store. Each widget

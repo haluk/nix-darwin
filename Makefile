@@ -18,11 +18,11 @@ switch: omniwm-check ## Apply the configuration
 # yet (a file no longer matches the hash the last switch installed). A file without a
 # stamp was never installed by a switch (new machine): the switch backs it up and
 # replaces it.
-OMNIWM_FILES := settings.toml:omniwm-settings.toml shell/shell.toml:omniwm-shell.toml
+OMNIWM_FILES := settings.luau:omniwm-settings.luau shell/shell.luau:omniwm-shell.luau
 omniwm-check:
 	@for pair in $(OMNIWM_FILES); do \
 		cfg=~/.config/omniwm/$${pair%%:*}; src=dotfiles/$${pair##*:}; \
-		stamp=$$(dirname "$$cfg")/.installed-sha256; \
+		stamp=$$(dirname "$$cfg")/.$$(basename "$$cfg").sha256; \
 		if [ -e "$$cfg" ] && [ -e "$$stamp" ] && ! cmp -s "$$cfg" "$$src" \
 		   && [ "$$(shasum -a 256 < "$$cfg" | cut -d' ' -f1)" != "$$(cat "$$stamp")" ]; then \
 			echo "OmniWM's $$cfg was changed in the app since the last switch."; \

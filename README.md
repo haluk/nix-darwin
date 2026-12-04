@@ -17,7 +17,7 @@ on Determinate Nix.
 | `modules/optional.nix` | Packages only some machines want (claude-code); on when `optional = true` |
 | `modules/local.nix` | Packages for one machine only; gitignored, imported by `packages.nix` when present |
 | `modules/home.nix` | Dotfiles: zsh, tmux, git, ssh, gpg, Docker/Colima, SDKMAN hook, LazyVim starter |
-| `dotfiles/` | Plain files linked into `~` or read into `~/.zshrc`: `zsh/` (shell functions, one `*.zsh` each, linked live so edits apply without a switch), `tmux.conf` (plugins via TPM), `visidatarc`, `omniwm-settings.toml` and `omniwm-shell.toml` (menu bar layout; both installed on switch unless changed in the app; see below), `omniwm-widgets/` (menu bar widgets that replace OmniWM's own: a `yyyy-mm-dd (Tue) HH:MM` clock) |
+| `dotfiles/` | Plain files linked into `~` or read into `~/.zshrc`: `zsh/` (shell functions, one `*.zsh` each, linked live so edits apply without a switch), `tmux.conf` (plugins via TPM), `visidatarc`, `omniwm-settings.luau` and `omniwm-shell.luau` (menu bar layout; both installed on switch unless changed in the app; see below), `omniwm-widgets/` (menu bar widgets that replace OmniWM's own: a `yyyy-mm-dd (Tue) HH:MM` clock) |
 | `Makefile` | Common actions; run `make` for the list |
 
 ## Fresh install
@@ -44,8 +44,8 @@ make bootstrap                         # or ./bootstrap.sh
 
 Then:
 
-- OmniWM's settings come from `dotfiles/omniwm-settings.toml` and its menu bar layout from
-  `dotfiles/omniwm-shell.toml`: every switch installs them unless you've changed them in the
+- OmniWM's settings come from `dotfiles/omniwm-settings.luau` and its menu bar layout from
+  `dotfiles/omniwm-shell.luau`: every switch installs them unless you've changed them in the
   app since the last switch, and restarts OmniWM when they change. If you have, `make switch`
   stops: `make omniwm` copies the app's version into the repo (review and commit it),
   `make omniwm-reset` backs it up and switches to the repo's. On a new machine (or after
