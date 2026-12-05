@@ -58,6 +58,8 @@ in
     tree-sitter
     openssl
     watchexec
+    texlab
+    lua55Packages.digestif
 
     # Container
     colima
