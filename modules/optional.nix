@@ -5,7 +5,6 @@
 {
   environment.systemPackages = with pkgs; [
     dbeaver-bin
-    jetbrains.idea
     # nixpkgs installs shaders/configs into Contents/MacOS, but sioyek looks in
     # Contents/Resources; without the shaders it renders blank pages.
     (sioyek.overrideAttrs (old: {
@@ -23,5 +22,6 @@
   # uninstalls them on the next switch.
   homebrew.casks = [
     "claude-code" # cask, not nixpkgs: tracks Anthropic's releases closer than nixpkgs
+    "eclipse-java" # nixpkgs' eclipse-java is Linux-only; the cask is 4.41 on macOS
   ];
 }
