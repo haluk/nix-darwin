@@ -4,7 +4,9 @@
 
 {
   environment.systemPackages = with pkgs; [
-    dbeaver-bin
+    # DBeaver 26.3's launcher jar targets Java 25, but nixpkgs still wraps it
+    # with openjdk21 ("Failed to find a Main Class"). Drop once nixpkgs bumps it.
+    (dbeaver-bin.override { openjdk21 = jdk25; })
     # nixpkgs installs shaders/configs into Contents/MacOS, but sioyek looks in
     # Contents/Resources; without the shaders it renders blank pages.
     (sioyek.overrideAttrs (old: {
