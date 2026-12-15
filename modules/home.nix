@@ -142,6 +142,8 @@
             [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
             for f in ~/.config/zsh/functions/*.zsh(N); do source "$f"; done
             unset f
+            # fn+Delete (forward delete) sends ^[[3~, which the emacs keymap leaves unbound
+            bindkey '^[[3~' delete-char
             # fzf-tab replaces zsh's own menu; group headers show as [files] etc.
             zstyle ':completion:*' menu no
             zstyle ':completion:*:descriptions' format '[%d]'
