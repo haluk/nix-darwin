@@ -49,6 +49,7 @@ in
     nixfmt # official Nix formatter (Prettier can't format .nix)
     stylelint # Doom's web module: lints CSS (uses the project's .stylelintrc)
     uv
+    python3 # macOS ships 3.9 at /usr/bin; tmux-fzf-links needs >= 3.10
     vlang # V; `v up` can't write to the Nix store, `make update` upgrades it
     just
     cmake
