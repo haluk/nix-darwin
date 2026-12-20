@@ -24,6 +24,8 @@ let
     thmtools # theorem/proof environments on top of amsthm
     derivative # \odv, \pdv; physics clashes with siunitx's \qty
     esint # extra integral signs
+    doublestroke # dsfont.sty
+    kpfonts # Kepler text and math fonts
     lm-math # math fonts for unicode-math
     tex-gyre-math
     algorithms # algorithm float
@@ -68,6 +70,12 @@ let
     fancyhdr
     titlesec
     enumitem
+    paralist # compact and inline lists
+    etaremune # reverse-numbered lists
+    datetime
+    fmtcount # datetime dependency
+    lastpage
+    pbox
     microtype
     xcolor
     hyperref
@@ -88,6 +96,7 @@ let
     xstring # pdfpc dependency
     atenddvi # hyperxmp dependency
     ifmtarg # hyperxmp dependency
+    fontawesome
     fontawesome5 # icons
 
     # Code listings
@@ -103,8 +112,11 @@ let
     # Fonts
     collection-fontsrecommended
     bera # berasans, beraserif, beramono
+    carlito # Calibri-metric-compatible sans
     libertinus-fonts # Libertinus Serif/Sans/Mono OTF for fontspec
     jetbrainsmono-otf # JetBrains Mono for fontspec
+    inconsolata
+    fontaxes
   ]);
 in
 {
