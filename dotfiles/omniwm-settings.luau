@@ -200,7 +200,7 @@ local settings: OmniWMSettings = {
         showSecureInputExplanation = true,
         slideWorkspaceSwitches = false,
         systemHyperTrigger = "None",
-        updateChecksEnabled = true,
+        updateChecksEnabled = false,
         workspaceAutoBackAndForth = false,
         workspaceSwitchWrapAround = true,
     },
